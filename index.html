@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Sip Calculator 🖩</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <canvas id="bg-canvas"></canvas>
+        <script>
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            let mouseX = canvas.width / 2;
+            let mouseY = canvas.height / 2;
+            
+            const particles = [];
+            
+            class Particle {
+                constructor(x, y) {
+                    this.x = x + (Math.random() - 0.5) * 100;
+                    this.y = y + (Math.random() - 0.5) * 100;
+                    this.size = Math.random() * 3 + 1;
+                    this.speedX = (Math.random() - 0.5) * 2;
+                    this.speedY = (Math.random() - 0.5) * 2;
+                    this.opacity = Math.random() * 0.5 + 0.2;
+                    this.color = `hsla(${Math.random() * 60 + 190}, 70%, 60%, ${this.opacity})`;
+                }
+                
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    
+                    const dx = mouseX - this.x;
+                    const dy = mouseY - this.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 150) {
+                        const angle = Math.atan2(dy, dx);
+                        this.speedX -= Math.cos(angle) * 0.5;
+                        this.speedY -= Math.sin(angle) * 0.5;
+                    }
+                    
+                    if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                    if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+                    
+                    this.speedX *= 0.99;
+                    this.speedY *= 0.99;
+                }
+                
+                draw() {
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            function initParticles() {
+                particles.length = 0;
+                for (let i = 0; i < 80; i++) {
+                    particles.push(new Particle(canvas.width / 2, canvas.height / 2));
+                }
+            }
+            
+            function animate() {
+                ctx.fillStyle = 'rgba(244, 244, 244, 0.1)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach(particle => {
+                    particle.update();
+                    particle.draw();
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            });
+            
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+            
+            initParticles();
+            animate();
+        </script>
+        <div id="top">
+            <h1>Sip & Lump-sum Calculator</h1>
+    </div>
+    <div id="nav">
+        <a href="#home">Details</a><br>
+        <a href="#sip">SIP </a> <br>
+        <a href="#lumpsum">LumpSum </a>
+    </div>
+        <div id="main"><br><br>
+            <h2 id="home">Welcome to the Sip & Lump-sum Calculator</h2>
+            <p style="color:#25343F;">This application helps you calculate your investments through Systematic Investment Plans (SIP) and Lump-sum investments. Use the navigation links on the left to access the respective calculators.</p>
+            <img src="sip.jpg" alt="SIP Image" style="width:500px;height:auto;">&nbsp;&nbsp;&nbsp; 
+            <img src="lump.png" alt="Lump-sum Image" style="width:500px;height:auto;">
+
+        <div id="sip">
+            <h2>SIP Calculator</h2>
+            <p style="color:#25343F; background:lightblue; padding:10px;">A Systematic Investment Plan (SIP) allows you to invest a fixed amount regularly in mutual funds. This calculator helps you estimate the future value of your SIP investments based on the investment amount, duration, and expected rate of return.</p>
+            
+            <form id="sipForm">
+                <table class="form-table">
+                    <tr><td>Investing Years:</td><td><input type="number" id="year" name="year" value="0" min="0"></td></tr>
+                    <tr><td>Investing Months:</td><td><input type="number" id="mon" name="mon" value="0" min="0"></td></tr>
+                    <tr><td>Investing Amount:</td><td><input type="number" id="invt" name="invt" value="0" min="0" step="0.01"></td></tr>
+                    <tr><td>Percentage (p.a):</td><td><input type="number" id="pert" name="pert" value="0" min="0" step="0.01"></td></tr>
+                    <tr><td colspan="2">
+                        <div class="button-group">
+                            <button type="button" onclick="calculateSIP()">Calculate</button>
+                            <button type="reset">Reset</button>
+                        </div>
+                    </td></tr>
+                </table>
+            </form>
+
+            <div id="results">
+                <div style="background:cadetblue;color:white;width:auto;padding:5px;margin-bottom:10px;">Your Investment Summary</div>
+                <table class="results-table">
+                    <tr><td>The invested amount:</td><td><input type="number" id="inamResult" readonly style="background-color:gold;"></td></tr>
+                    <tr><td>The amount gained:</td><td><input type="text" id="gainResult" readonly style="background-color:lightblue;"></td></tr>
+                    <tr><td>The total amount:</td><td><input type="text" id="sumResult" readonly style="background-color:lightgreen;"></td></tr>
+                </table>
+            </div>
+
+            <script>
+                function calculateSIP() {
+                    const year = parseInt(document.getElementById('year').value) || 0;
+                    const mon = parseInt(document.getElementById('mon').value) || 0;
+                    const invt = parseFloat(document.getElementById('invt').value) || 0;
+                    const pert = parseFloat(document.getElementById('pert').value) || 0;
+
+                    // Convert years to months and add additional months
+                    const totalMonths = year * 12 + mon;
+
+                    // Convert annual percentage to monthly decimal
+                    const monthlyRate = (pert / 12) / 100;
+
+                    // Calculate SIP using formula
+                    let sum = 0;
+                    if (monthlyRate === 0) {
+                        sum = invt * totalMonths;
+                    } else {
+                        sum = invt * (Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate * (1 + monthlyRate);
+                    }
+
+                    // Calculate results
+                    const inam = totalMonths * invt;
+                    const gain = sum - inam;
+                    const sumRounded = Math.round(sum * 100) / 100;
+                    const gainRounded = Math.round(gain * 100) / 100;
+
+                    // Display results
+                    document.getElementById('inamResult').value = inam.toFixed(2);
+                    document.getElementById('gainResult').value = gainRounded.toFixed(2);
+                    document.getElementById('sumResult').value = sumRounded.toFixed(2);
+
+                    // Show results section
+                    document.getElementById('results').classList.add('show');
+                }
+
+                // Allow Enter key to calculate
+                document.getElementById('sipForm').addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        calculateSIP();
+                    }
+                });
+            </script>
+        </div>
+        <div id="lumpsum">
+            <h2>Lump-sum Calculator</h2>
+            <p style="color:#25343F; background:lightblue; padding:10px;">A Lump-sum investment involves investing a large amount of money at once. This calculator helps you estimate the future value of your lump-sum investments based on the investment amount, duration, and expected rate of return.</p>
+            
+            <form id="lumsumForm">
+                <table class="form-table">
+                    <tr><td>Investing Years:</td><td><input type="number" id="lump_year" name="lump_year" value="0" min="0"></td></tr>
+                    <tr><td>Investing Months:</td><td><input type="number" id="lump_mon" name="lump_mon" value="0" min="0"></td></tr>
+                    <tr><td>Investing Amount:</td><td><input type="number" id="lump_invt" name="lump_invt" value="0" min="0" step="0.01"></td></tr>
+                    <tr><td>Percentage (p.a):</td><td><input type="number" id="lump_pert" name="lump_pert" value="0" min="0" step="0.01"></td></tr>
+                    <tr><td colspan="2">
+                        <div class="button-group">
+                            <button type="button" onclick="calculateLumpsum()">Calculate</button>
+                            <button type="reset">Reset</button>
+                        </div>
+                    </td></tr>
+                </table>
+            </form>
+
+            <div id="lumpsum_results">
+                <div style="background:cadetblue;color:white;width:auto;padding:5px;margin-bottom:10px;">Your Investment Summary</div>
+                <table class="results-table">
+                    <tr><td>The invested amount:</td><td><input type="number" id="lump_inamResult" readonly style="background-color:gold;"></td></tr>
+                    <tr><td>The amount gained:</td><td><input type="text" id="lump_gainResult" readonly style="background-color:lightblue;"></td></tr>
+                    <tr><td>The total amount:</td><td><input type="text" id="lump_sumResult" readonly style="background-color:lightgreen;"></td></tr>
+                </table>
+            </div>
+
+            <script>
+                function calculateLumpsum() {
+                    const year = parseInt(document.getElementById('lump_year').value) || 0;
+                    const mon = parseInt(document.getElementById('lump_mon').value) || 0;
+                    const invt = parseFloat(document.getElementById('lump_invt').value) || 0;
+                    const pert = parseFloat(document.getElementById('lump_pert').value) || 0;
+
+                    // Convert years and months to total months
+                    const totalMonths = year * 12 + mon;
+
+                    // Convert annual percentage to monthly decimal
+                    const monthlyRate = (pert / 12) / 100;
+
+                    // Calculate lump-sum using compound interest formula: A = P(1 + r)^t
+                    let sum = invt;
+                    if (monthlyRate > 0 && totalMonths > 0) {
+                        sum = invt * Math.pow(1 + monthlyRate, totalMonths);
+                    }
+
+                    // Calculate results
+                    const gain = sum - invt;
+                    const sumRounded = Math.round(sum * 100) / 100;
+                    const gainRounded = Math.round(gain * 100) / 100;
+
+                    // Display results
+                    document.getElementById('lump_inamResult').value = invt.toFixed(2);
+                    document.getElementById('lump_gainResult').value = gainRounded.toFixed(2);
+                    document.getElementById('lump_sumResult').value = sumRounded.toFixed(2);
+
+                    // Show results section
+                    document.getElementById('lumpsum_results').classList.add('show');
+                }
+
+                // Allow Enter key to calculate
+                document.getElementById('lumsumForm').addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        calculateLumpsum();
+                    }
+                });
+            </script>
+        </div>
+    </body>
+</html>
